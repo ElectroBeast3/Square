@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch the Squares - 20 Levels</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: linear-gradient(135deg, #f06, #f79);
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    h1 {
+        color: white;
+        margin-bottom: 10px;
+    }
+
+    #score, #level, #timer {
+        font-size: 24px;
+        color: #fff;
+        margin-bottom: 10px;
+    }
+
+    #gameArea {
+        position: relative;
+        width: 500px;
+        height: 500px;
+        border: 3px solid white;
+        background-color: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        border-radius: 15px;
+    }
+
+    .square {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        background-color: yellow;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+
+    #gameOverScreen {
+        display: none;
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background-color: rgba(0,0,0,0.85);
+        color: white;
+        font-size: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+    }
+
+    #gameOverScreen button {
+        margin-top: 20px;
+        padding: 10px 20px;
+        font-size: 18px;
+        border: none;
+        border-radius: 8px;
+        background-color: yellow;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<h1>Catch the Squares!</h1>
+<div id="score">Score: 0</div>
+<div id="level">Level: 1</div>
+<div id="timer">Time: 30</div>
+<div id="gameArea"></div>
+
+<div id="gameOverScreen">
+    <div id="finalScore"></div>
+    <button id="restart">Restart Game</button>
+</div>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+const scoreDisplay = document.getElementById('score');
+const levelDisplay = document.getElementById('level');
+const timerDisplay = document.getElementById('timer');
+const gameOverScreen = document.getElementById('gameOverScreen');
+const finalScore = document.getElementById('finalScore');
+const restartBtn = document.getElementById('restart');
+
+let score = 0;
+let level = 1;
+let speed = 1000;
+let timeLeft = 30;
+let squares = [];
+let moveInterval, gameTimer;
+let lastClickTime = 0;
+const MAX_LEVEL = 20;
+const LEVEL_TIME = 30; // seconds per level
+
+function createSquares() {
+    gameArea.innerHTML = '';
+    squares = [];
+    const numSquares = Math.min(level, MAX_LEVEL);
+    for (let i = 0; i < numSquares; i++) {
+        const square = document.createElement('div');
+        square.classList.add('square');
+        gameArea.appendChild(square);
+        squares.push(square);
+
+        square.addEventListener('click', () => {
+            const now = Date.now();
+            score++;
+
+            // Bonus points if multiple clicks within 1 second
+            if (now - lastClickTime <= 1000) {
+                score += 2;
+                square.style.backgroundColor = 'red';
+                setTimeout(() => square.style.backgroundColor = 'yellow', 200);
+            }
+            lastClickTime = now;
+
+            scoreDisplay.textContent = 'Score: ' + score;
+
+            // Level up every 5 points, max MAX_LEVEL
+            if (score % 5 === 0 && level < MAX_LEVEL) {
+                level++;
+                levelDisplay.textContent = 'Level: ' + level;
+                speed = Math.max(300, speed - 50); // faster movement
+                createSquares();
+                resetTimer(); // reset timer on level up
+            }
+        });
+    }
+}
+
+function moveSquares() {
+    squares.forEach(square => {
+        const maxX = gameArea.clientWidth - 50;
+        const maxY = gameArea.clientHeight - 50;
+        const x = Math.floor(Math.random() * maxX);
+        const y = Math.floor(Math.random() * maxY);
+        square.style.left = x + 'px';
+        square.style.top = y + 'px';
+    });
+}
+
+function startGame() {
+    score = 0;
+    level = 1;
+    speed = 1000;
+    timeLeft = LEVEL_TIME;
+    scoreDisplay.textContent = 'Score: 0';
+    levelDisplay.textContent = 'Level: 1';
+    timerDisplay.textContent = `Time: ${LEVEL_TIME}`;
+    gameOverScreen.style.display = 'none';
+
+    createSquares();
+    moveSquares();
+
+    clearInterval(moveInterval);
+    moveInterval = setInterval(moveSquares, speed);
+
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(gameTimer);
+    gameTimer = setInterval(() => {
+        timeLeft--;
+        timerDisplay.textContent = `Time: ${timeLeft}`;
+        if (timeLeft <= 0) {
+            endGame();
+        }
+    }, 1000);
+}
+
+function resetTimer() {
+    timeLeft = LEVEL_TIME;
+    timerDisplay.textContent = `Time: ${LEVEL_TIME}`;
+}
+
+function endGame() {
+    clearInterval(moveInterval);
+    clearInterval(gameTimer);
+    gameArea.innerHTML = '';
+    finalScore.textContent = `Game Over! Your Score: ${score}, Level reached: ${level}`;
+    gameOverScreen.style.display = 'flex';
+}
+
+restartBtn.addEventListener('click', startGame);
+
+startGame();
+</script>
+
+</body>
+</html>
